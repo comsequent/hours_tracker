@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Work Hours Tracker</title>
+    <style>
+        :root {
+            --primary-color: #2563eb;
+            --bg-color: #f1f5f9;
+            --card-bg: #ffffff;
+            --text-color: #1e293b;
+            --border-color: #e2e8f0;
+            --success-color: #16a34a;
+            --danger-color: #dc2626;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 800px;
+            background: var(--card-bg);
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            border-bottom: 2px solid var(--border-color);
+            padding-bottom: 15px;
+        }
+
+        .lang-switch {
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .nav-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 25px;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            background: var(--border-color);
+            cursor: pointer;
+            font-weight: 600;
+            border-radius: 6px;
+            transition: 0.2s;
+        }
+
+        .tab-btn.active {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        .page {
+            display: none;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        /* Timer Page */
+        .timer-container {
+            text-align: center;
+            padding: 40px 0;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+
+        .status-badge.off { background: #e2e8f0; color: #475569; }
+        .status-badge.on { background: #dcfce7; color: #15803d; }
+
+        .time-display {
+            font-size: 3rem;
+            font-weight: bold;
+            margin-bottom: 30px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .btn-group {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+        }
+
+        .btn {
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.2s;
+        }
+
+        .btn-start { background: var(--success-color); color: white; }
+        .btn-stop { background: var(--danger-color); color: white; }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        /* Settings Page */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 1rem;
+        }
+
+        .btn-save {
+            background: var(--primary-color);
+            color: white;
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        /* Reports Page */
+        .report-filter {
+            margin-bottom: 20px;
+        }
+
+        .summary-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .card {
+            background: var(--bg-color);
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .card h4 { font-size: 0.9rem; color: #64748b; margin-bottom: 5px; }
+        .card p { font-size: 1.5rem; font-weight: bold; }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        th, td {
+            border: 1px solid var(--border-color);
+            padding: 12px;
+            text-align: left;
+        }
+
+        th { background: var(--bg-color); }
+
+        /* RTL Adjustments */
+        [dir="rtl"] th, [dir="rtl"] td {
+            text-align: right;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container" id="appContainer">
+    <header>
+        <h1 id="appTitle">Hours Tracker</h1>
+        <button class="lang-switch" onclick="toggleLanguage()">עברית</button>
+    </header>
+
+    <div class="nav-tabs">
+        <button class="tab-btn active" onclick="switchTab('timer')" id="tabTimer">Tracker</button>
+        <button class="tab-btn" onclick="switchTab('report')" id="tabReport">Report</button>
+        <button class="tab-btn" onclick="switchTab('settings')" id="tabSettings">Settings</button>
+    </div>
+
+    <div id="page-timer" class="page active">
+        <div class="timer-container">
+            <div id="statusBadge" class="status-badge off">Not Tracking</div>
+            <div class="time-display" id="timeDisplay">00:00:00</div>
+            <div class="btn-group">
+                <button class="btn btn-start" id="btnStart" onclick="startTimer()">Start</button>
+                <button class="btn btn-stop" id="btnStop" onclick="stopTimer()" disabled>Stop</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="page-report" class="page">
+        <div class="report-filter">
+            <label for="monthFilter" id="lblSelectMonth">Select Month:</label>
+            <input type="month" id="monthFilter" onchange="loadReport()">
+        </div>
+        <div class="summary-cards">
+            <div class="card">
+                <h4 id="lblTotalHours">Total Hours</h4>
+                <p id="sumHours">0.00</p>
+            </div>
+            <div class="card">
+                <h4 id="lblTotalGross">Gross Income</h4>
+                <p id="sumGross">₪ 0.00</p>
+            </div>
+        </div>
+        <div style="overflow-x: auto;">
+            <table>
+                <thead>
+                    <tr>
+                        <th id="thDate">Date</th>
+                        <th id="thHours">Hours Logged</th>
+                        <th id="thGross">Gross (₪)</th>
+                    </tr>
+                </thead>
+                <tbody id="reportTableBody">
+                    </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="page-settings" class="page">
+        <div class="form-group">
+            <label for="weeklyHours" id="lblWeeklyHours">Weekly Hours Standard:</label>
+            <select id="weeklyHours">
+                <option value="42">42 Hours (Standard)</option>
+                <option value="43">43 Hours</option>
+                <option value="45">45 Hours</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label for="hourlyRate" id="lblHourlyRate">Hourly Rate (₪):</label>
+            <input type="number" id="hourlyRate" value="50" min="0">
+        </div>
+        <div class="form-group">
+            <label for="otRate" id="lblOtRate">First 2 Overtime Hours Rate (%):</label>
+            <input type="number" id="otRate" value="125" min="100">
+        </div>
+        <button class="btn btn-save" onclick="saveSettings()" id="btnSaveSettings">Save Settings</button>
+    </div>
+</div>
+
+<script>
+    // --- TRANSLATIONS ---
+    const translations = {
+        en: {
+            title: "Hours Tracker", langBtn: "עברית",
+            tabTimer: "Tracker", tabReport: "Report", tabSettings: "Settings",
+            statusOff: "Not Tracking", statusOn: "Tracking Active",
+            start: "Start", stop: "Stop",
+            selectMonth: "Select Month:", totalHours: "Total Hours", totalGross: "Gross Income",
+            thDate: "Date", thHours: "Hours Logged", thGross: "Gross (₪)",
+            lblWeeklyHours: "Weekly Hours Standard:", lblHourlyRate: "Hourly Rate (₪):",
+            lblOtRate: "First 2 Overtime Hours Rate (%):", btnSaveSettings: "Save Settings",
+            alertSave: "Settings saved successfully!"
+        },
+        heb: {
+            title: "מעקב שעות עבודה", langBtn: "English",
+            tabTimer: "טיימר", tabReport: "דוחות", tabSettings: "הגדרות",
+            statusOff: "לא במיעקב", statusOn: "מעקב פעיל",
+            start: "התחלה", stop: "עצירה",
+            selectMonth: "בחר חודש:", totalHours: "סך הכל שעות", totalGross: "שכר ברוטו",
+            thDate: "תאריך", thHours: "שעות עבודה", thGross: "שכר ברוטו (₪)",
+            lblWeeklyHours: "תקן שעות שבועי:", lblHourlyRate: "שכר שעתי (₪):",
+            lblOtRate: "שכר עבור שעתיים נוספות ראשונות (%):", btnSaveSettings: "שמור הגדרות",
+            alertSave: "ההגדרות נשמרו בהצלחה!"
+        }
+    };
+
+    let currentLang = 'en';
+
+    // --- STATE MANAGEMENT ---
+    let settings = { weeklyHours: 42, hourlyRate: 50, otRate: 125 };
+    let timeLogs = []; // Array of { date: 'YYYY-MM-DD', duration: hours }
+    let trackingState = { isTracking: false, startTime: null };
+    let timerInterval = null;
+
+    // --- INIT APP ---
+    window.onload = function() {
+        // Load Data from localStorage
+        if(localStorage.getItem('work_tracker_settings')) {
+            settings = JSON.parse(localStorage.getItem('work_tracker_settings'));
+        }
+        if(localStorage.getItem('work_tracker_logs')) {
+            timeLogs = JSON.parse(localStorage.getItem('work_tracker_logs'));
+        }
+        if(localStorage.getItem('work_tracker_state')) {
+            trackingState = JSON.parse(localStorage.getItem('work_tracker_state'));
+        }
+        if(localStorage.getItem('work_tracker_lang')) {
+            currentLang = localStorage.getItem('work_tracker_lang');
+        }
+
+        // Set current month in filter
+        const today = new Date();
+        document.getElementById('monthFilter').value = today.toISOString().substring(0, 7);
+
+        initSettingsForm();
+        applyLanguage();
+        
+        // Restore active tracking if browser closed/reloaded
+        if (trackingState.isTracking) {
+            resumeTracking();
+        }
+    };
+
+    function initSettingsForm() {
+        document.getElementById('weeklyHours').value = settings.weeklyHours;
+        document.getElementById('hourlyRate').value = settings.hourlyRate;
+        document.getElementById('otRate').value = settings.otRate;
+    }
+
+    function saveSettings() {
+        settings.weeklyHours = parseFloat(document.getElementById('weeklyHours').value);
+        settings.hourlyRate = parseFloat(document.getElementById('hourlyRate').value);
+        settings.otRate = parseFloat(document.getElementById('otRate').value);
+        
+        localStorage.setItem('work_tracker_settings', JSON.stringify(settings));
+        alert(translations[currentLang].alertSave);
+        loadReport(); // recalculate report with new settings
+    }
+
+    // --- LANGUAGE & UI LOGIC ---
+    function toggleLanguage() {
+        currentLang = currentLang === 'en' ? 'heb' : 'en';
+        localStorage.setItem('work_tracker_lang', currentLang);
+        applyLanguage();
+    }
+
+    function applyLanguage() {
+        const t = translations[currentLang];
+        const html = document.documentElement;
+        const container = document.getElementById('appContainer');
+
+        if (currentLang === 'heb') {
+            html.setAttribute('dir', 'rtl');
+            html.setAttribute('lang', 'he');
+        } else {
+            html.setAttribute('dir', 'ltr');
+            html.setAttribute('lang', 'en');
+        }
+
+        document.getElementById('appTitle').innerText = t.title;
+        document.querySelector('.lang-switch').innerText = t.langBtn;
+        document.getElementById('tabTimer').innerText = t.tabTimer;
+        document.getElementById('tabReport').innerText = t.tabReport;
+        document.getElementById('tabSettings').innerText = t.tabSettings;
+        
+        // Timer
+        updateStatusBadge();
+        document.getElementById('btnStart').innerText = t.start;
+        document.getElementById('btnStop').innerText = t.stop;
+
+        // Report
+        document.getElementById('lblSelectMonth').innerText = t.selectMonth;
+        document.getElementById('lblTotalHours').innerText = t.totalHours;
+        document.getElementById('lblTotalGross').innerText = t.totalGross;
+        document.getElementById('thDate').innerText = t.thDate;
+        document.getElementById('thHours').innerText = t.thHours;
+        document.getElementById('thGross').innerText = t.thGross;
+
+        // Settings
+        document.getElementById('lblWeeklyHours').innerText = t.lblWeeklyHours;
+        document.getElementById('lblHourlyRate').innerText = t.lblHourlyRate;
+        document.getElementById('lblOtRate').innerText = t.lblOtRate;
+        document.getElementById('btnSaveSettings').innerText = t.btnSaveSettings;
+
+        loadReport();
+    }
+
+    function updateStatusBadge() {
+        const badge = document.getElementById('statusBadge');
+        if (trackingState.isTracking) {
+            badge.innerText = translations[currentLang].statusOn;
+            badge.className = "status-badge on";
+        } else {
+            badge.innerText = translations[currentLang].statusOff;
+            badge.className = "status-badge off";
+        }
+    }
+
+    function switchTab(tabName) {
+        document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+        document.querySelectorAll('.page').forEach(page => page.classList.remove('active'));
+
+        // Target current tab
+        if(tabName === 'timer') {
+            document.getElementById('tabTimer').classList.add('active');
+            document.getElementById('page-timer').classList.add('active');
+        } else if(tabName === 'report') {
+            document.getElementById('tabReport').classList.add('active');
+            document.getElementById('page-report').classList.add('active');
+            loadReport();
+        } else if(tabName === 'settings') {
+            document.getElementById('tabSettings').classList.add('active');
+            document.getElementById('page-settings').classList.add('active');
+        }
+    }
+
+    // --- TIMER CORE LOGIC ---
+    function startTimer() {
+        trackingState.isTracking = true;
+        trackingState.startTime = new Date().getTime();
+        localStorage.setItem('work_tracker_state', JSON.stringify(trackingState));
+
+        document.getElementById('btnStart').disabled = true;
+        document.getElementById('btnStop').disabled = false;
+        updateStatusBadge();
+
+        startTimerInterval();
+    }
+
+    function resumeTracking() {
+        document.getElementById('btnStart').disabled = true;
+        document.getElementById('btnStop').disabled = false;
+        startTimerInterval();
+    }
+
+    function startTimerInterval() {
+        timerInterval = setInterval(() => {
+            const now = new Date().getTime();
+            const diff = now - trackingState.startTime;
+            document.getElementById('timeDisplay').innerText = formatMsToTime(diff);
+        }, 1000);
+    }
+
+    function stopTimer() {
+        clearInterval(timerInterval);
+        const endTime = new Date().getTime();
+        const diffMs = endTime - trackingState.startTime;
+        const durationHours = diffMs / (1000 * 60 * 60);
+
+        const todayStr = new Date().toISOString().substring(0, 10);
+
+        // Add or merge with existing data for today
+        const existingLogIndex = timeLogs.findIndex(log => log.date === todayStr);
+        if (existingLogIndex > -1) {
+            timeLogs[existingLogIndex].duration += durationHours;
+        } else {
+            timeLogs.push({ date: todayStr, duration: durationHours });
+        }
+
+        // Save & Reset State
+        localStorage.setItem('work_tracker_logs', JSON.stringify(timeLogs));
+        
+        trackingState.isTracking = false;
+        trackingState.startTime = null;
+        localStorage.setItem('work_tracker_state', JSON.stringify(trackingState));
+
+        document.getElementById('timeDisplay').innerText = "00:00:00";
+        document.getElementById('btnStart').disabled = false;
+        document.getElementById('btnStop').disabled = true;
+        updateStatusBadge();
+    }
+
+    function formatMsToTime(ms) {
+        let seconds = Math.floor((ms / 1000) % 60);
+        let minutes = Math.floor((ms / (1000 * 60)) % 60);
+        let hours = Math.floor((ms / (1000 * 60 * 60)));
+
+        return [
+            hours.toString().padStart(2, '0'),
+            minutes.toString().padStart(2, '0'),
+            seconds.toString().padStart(2, '0')
+        ].join(':');
+    }
+
+    // --- CALCULATIONS & REPORT GENERATION ---
+    function calculateDailyGross(hours) {
+        const rate = settings.hourlyRate;
+        const ot125Factor = settings.otRate / 100;
+        const ot150Factor = 1.5;
+        
+        // Calculate standard hours per day based on a 5-day work week
+        const standardDayHours = settings.weeklyHours / 5; 
+
+        if (hours <= standardDayHours) {
+            return hours * rate;
+        }
+        
+        let gross = standardDayHours * rate;
+        let remainingOt = hours - standardDayHours;
+
+        // First 2 hours of overtime (typically 125%)
+        if (remainingOt <= 2) {
+            gross += remainingOt * rate * ot125Factor;
+        } else {
+            gross += 2 * rate * ot125Factor;
+            remainingOt -= 2;
+            // Anything beyond that is 150%
+            gross += remainingOt * rate * ot150Factor;
+        }
+
+        return gross;
+    }
+
+    function loadReport() {
+        const selectedMonth = document.getElementById('monthFilter').value; // YYYY-MM
+        const tbody = document.getElementById('reportTableBody');
+        tbody.innerHTML = '';
+
+        let totalHours = 0;
+        let totalGross = 0;
+
+        // Filter logs by selected month
+        const filteredLogs = timeLogs.filter(log => log.date.startsWith(selectedMonth));
+        
+        // Sort by date ascending
+        filteredLogs.sort((a, b) => new Date(a.date) - new Date(b.date));
+
+        filteredLogs.forEach(log => {
+            const dayGross = calculateDailyGross(log.duration);
+            totalHours += log.duration;
+            totalGross += dayGross;
+
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td>${formatDate(log.date)}</td>
+                <td>${log.duration.toFixed(2)}</td>
+                <td>₪ ${dayGross.toFixed(2)}</td>
+            `;
+            tbody.appendChild(row);
+        });
+
+        document.getElementById('sumHours').innerText = totalHours.toFixed(2);
+        document.getElementById('sumGross').innerText = `₪ ${totalGross.toFixed(2)}`;
+    }
+
+    function formatDate(dateStr) {
+        const d = new Date(dateStr);
+        if(currentLang === 'heb') {
+            return `${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()}`;
+        }
+        return dateStr;
+    }
+</script>
+
+</body>
+</html>
